@@ -1,4 +1,4 @@
-/ ============================================================================
+// ============================================================================
 // display.js — Logic cho trang hiển thị công khai (index.html)
 // ============================================================================
 
@@ -89,8 +89,8 @@ function renderHeader() {
 
 function sessionHtml(text) {
   const t = (text || "").trim();
-    return `<span class="session-text">${formatSessionHtml(t)}</span>`;
-    return `<span class="session-text">${formatSessionHtml(t)}</span>`;
+      if (!t) return `<span class="session-text empty">Chưa có nội dung</span>`;
+  return `<span class="session-text">${formatSessionHtml(t)}</span>`;
 }
 
 function renderWeek(weekData) {
