@@ -1,4 +1,4 @@
-// ============================================================================
+/ ============================================================================
 // display.js — Logic cho trang hiển thị công khai (index.html)
 // ============================================================================
 
@@ -51,6 +51,21 @@ function escapeHtml(s) {
   }[c]));
 }
 
+// Nếu nội dung một buổi (Sáng/Chiều) có chèn thêm "Tối: ..." (lịch buổi tối
+// phát sinh), tự động tách phần đó xuống dòng riêng và in đậm nhãn "Tối:",
+// hiển thị nhất quán với cách trình bày "Sáng:"/"Chiều:".
+function formatSessionHtml(text) {
+  const raw = (text || "").trim();
+  if (!raw) return "";
+  const segments = raw.split(/\s*Tối\s*:\s*/);
+  const parts = [];
+  if (segments[0].trim()) parts.push(escapeHtml(segments[0].trim()));
+  for (let i = 1; i < segments.length; i++) {
+    if (segments[i].trim()) parts.push(`<b>Tối:</b> ${escapeHtml(segments[i].trim())}`);
+  }
+  return parts.join("<br>");
+}
+
 async function loadLeaders() {
   try {
     const snap = await getDoc(doc(db, "settings", "leaders"));
@@ -74,8 +89,8 @@ function renderHeader() {
 
 function sessionHtml(text) {
   const t = (text || "").trim();
-  if (!t) return `<span class="session-text empty">Chưa có nội dung</span>`;
-  return `<span class="session-text">${escapeHtml(t)}</span>`;
+    return `<span class="session-text">${formatSessionHtml(t)}</span>`;
+    return `<span class="session-text">${formatSessionHtml(t)}</span>`;
 }
 
 function renderWeek(weekData) {
@@ -138,11 +153,11 @@ function officialCellHtml(day, leaderId) {
   const m = (day.sessions?.morning?.[leaderId] || "").trim();
   const a = (day.sessions?.afternoon?.[leaderId] || "").trim();
   if (m && a && m === a) {
-    return `<div class="official-line">${escapeHtml(m)}</div>`;
+    return `<div class="official-line">${formatSessionHtml(m)}</div>`;
   }
   return (
-    `<div class="official-line"><b>Sáng:</b> ${m ? escapeHtml(m) : ""}</div>` +
-    `<div class="official-line"><b>Chiều:</b> ${a ? escapeHtml(a) : ""}</div>`
+    `<div class="official-line"><b>Sáng:</b> ${m ? formatSessionHtml(m) : ""}</div>` +
+    `<div class="official-line"><b>Chiều:</b> ${a ? formatSessionHtml(a) : ""}</div>`
   );
 }
 
