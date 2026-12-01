@@ -88,6 +88,27 @@ function escapeHtml(s) {
   }[c]));
 }
 
+// Xem trước cách hiển thị thực tế: nếu nội dung gõ trong ô Sáng/Chiều có chèn
+// thêm "Tối: ..." thì tự động xuống dòng, in đậm nhãn "Tối:" giống hệt trang
+// hiển thị công khai.
+function formatSessionPreview(text) {
+  const raw = (text || "").trim();
+  if (!raw) return "";
+  const segments = raw.split(/\s*Tối\s*:\s*/);
+  const parts = [];
+  if (segments[0].trim()) parts.push(escapeHtml(segments[0].trim()));
+  for (let i = 1; i < segments.length; i++) {
+    if (segments[i].trim()) parts.push(`<b>Tối:</b> ${escapeHtml(segments[i].trim())}`);
+  }
+  return parts.join("<br>");
+}
+
+function entryPreviewHtml(text) {
+  const t = (text || "").trim();
+  if (!/Tối\s*:/.test(t)) return "";
+  return `<div class="entry-preview"><span class="entry-preview-label">Xem trước:</span> ${formatSessionPreview(t)}</div>`;
+}
+
 function banner(el, msg, type) {
   if (!msg) { el.innerHTML = ""; return; }
   el.innerHTML = `<div class="status-banner ${type}">${escapeHtml(msg)}</div>`;
@@ -609,7 +630,8 @@ function renderDaysEditor() {
             placeholder="Nhập nội dung buổi ${s.label.toLowerCase()}…"
             rows="1"
           >${escapeHtml(day.sessions?.[s.key]?.[l.id] || "")}</textarea>
-        </div>
+                  ${entryPreviewHtml(day.sessions?.[s.key]?.[l.id])}
+</div>
       `).join("");
       return `<td class="editor-entry-cell">${slots}</td>`;
     }).join("");
@@ -638,12 +660,23 @@ function renderDaysEditor() {
         </tbody>
       </table>
     </div>
-    <p class="hint editor-hint">Bấm chuột vào ô "Sáng"/"Chiều" tương ứng rồi gõ nội dung trực tiếp, giống như đánh máy trong bảng Word. Nhớ bấm "Lưu lịch công tác tuần này" sau khi nhập xong.</p>
+        <p class="hint editor-hint">Bấm chuột vào ô "Sáng"/"Chiều" tương ứng rồi gõ nội dung trực tiếp, giống như đánh máy trong bảng Word. Nếu buổi đó có thêm lịch buổi tối, gõ thêm "Tối: nội dung" ngay trong ô Sáng hoặc Chiều — hệ thống sẽ tự động xuống dòng, in đậm khi hiển thị. Nhớ bấm "Lưu lịch công tác tuần này" sau khi nhập xong.</p>
   `;
 
-  els.daysEditor.querySelectorAll(".entry-textarea").forEach((ta) => {
+    els.daysEditor.querySelectorAll(".entry-textarea").forEach((ta) => {
     autoResizeTextarea(ta);
-    ta.addEventListener("input", () => autoResizeTextarea(ta));
+    ta.addEventListener("input", () => {
+      autoResizeTextarea(ta);
+      const slot = ta.closest(".entry-slot");
+      const existingPreview = slot.querySelector(".entry-preview");
+      const html = entryPreviewHtml(ta.value);
+      if (existingPreview) {
+        if (html) existingPreview.outerHTML = html;
+        else existingPreview.remove();
+      } else if (html) {
+        ta.insertAdjacentHTML("afterend", html);
+      }
+    });
   });
 }
 
